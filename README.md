@@ -1,5 +1,7 @@
 # Chefkoch
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-yellow?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/skornehl)
+
 > **Work in progress (WIP).** This plugin is in its first versions and runs on one kitchen screen so far. Expect
 > changes, and please report what does not work.
 
@@ -64,3 +66,7 @@ end after a few words. A list of words arrives whole (up to about 2.5 KB per til
 ## Releases
 
 Every release has a zip of the plugin folder attached (`tessera-chefkoch-v<version>.zip`), ready to unpack into `/config/tessera-plugins/chefkoch/`.
+
+## Support
+
+If this saves you time, you can [buy me a coffee](https://buymeacoffee.com/skornehl).
