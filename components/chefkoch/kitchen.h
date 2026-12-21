@@ -5,11 +5,14 @@
 
 namespace esphome::chefkoch {
 
-// The kitchen page: one tile over the whole page with the Kochbuch, page by page from A to Z. A tap on a recipe loads it
-// in ha-chefkoch.
+// The kitchen page: one tile over the whole page that goes between three views. BOOK is the Kochbuch, page by page from
+// A to Z; TYPE a keyboard with the first recipes found under what is typed; FOUND all of them, page by page. A tap on a
+// recipe loads it in ha-chefkoch.
 //
 // Pages of recipes are asked from Home Assistant when they are shown (tessera::send), so the screen holds one of them.
-// The parts are made once in create(); layout() puts them in their places and hides the rest.
+//
+// Every view draws with the same parts, made once in create(): a pool of keys, eight recipes and a few labels.
+// layout() puts them where the view wants them and hides the rest.
 class Kitchen : public tessera::Tile {
  public:
   explicit Kitchen(Chefkoch *plugin);
@@ -24,11 +27,15 @@ class Kitchen : public tessera::Tile {
   bool answer(uint32_t re, bool ok, JsonObjectConst result);
 
  private:
-  enum class Act : uint8_t { NONE, LETTER, PAGE };
-  enum class Look : uint8_t { PLAIN, MAIN, FADED };
+  enum class View : uint8_t { BOOK, TYPE, FOUND };
+  enum class Act : uint8_t {
+    NONE, LETTER, PAGE, SEARCH, BOOK, TYPED, SPACE, ERASE, CLEAR, FIND,
+  };
+  enum class Look : uint8_t { PLAIN, MAIN, FADED, FIELD };
 
-  static constexpr int KEYS = 29;    // the letters and the two keys of the pages
+  static constexpr int KEYS = 52;    // the keyboard with the keys on top is the most
   static constexpr int CARDS = 8;    // the most pictures a tile may have
+  static constexpr size_t QUERY_BYTES = 40;
 
   struct Key {
     lv_obj_t *box = nullptr, *label = nullptr;
@@ -44,13 +51,17 @@ class Kitchen : public tessera::Tile {
     char id[24] = "", title[100] = "", image[16] = "", letter = 0;
     int minutes = 0;
     float rating = 0;
+    bool own = false;
   };
 
   const char *text(const char *key) const;
+  void show_view(View view);
   void layout();
   void head(const std::string &title);
+  void head_key(Act act, const std::string &words, Look look);
   void foot(Act back, bool can_back, Act next, bool can_next, const std::string &middle);
   void layout_book();
+  void layout_type();
   void cards(int columns, int rows, int y, int h);
   Key &put(Act act, int arg, const std::string &words, int x, int y, int w, int h, Look look);
 
@@ -61,9 +72,10 @@ class Kitchen : public tessera::Tile {
   void say(const std::string &words);
 
   Chefkoch *plugin_;
-  int width_ = 0, height_ = 0, gap_ = 0, key_h_ = 0;
+  int width_ = 0, height_ = 0, gap_ = 0, key_h_ = 0, right_ = 0;
   int columns_ = 4, rows_ = 2;
-  bool small_ = false, dirty_ = true;
+  bool small_ = false, dirty_ = true, known_ = false;
+  View view_ = View::BOOK;
 
   // The parts.
   Key keys_[KEYS];
@@ -72,12 +84,14 @@ class Kitchen : public tessera::Tile {
   int cards_used_ = 0;
   lv_obj_t *title_{}, *middle_{}, *empty_{};
 
-  // The page of recipes shown, and the one asked for.
+  // The page of recipes shown (BOOK, TYPE and FOUND), and the one asked for.
   Recipe recipes_[CARDS];
-  int recipes_used_ = 0, page_ = 1, pages_ = 1, total_ = 0, want_page_ = 1;
+  int recipes_used_ = 0, page_ = 1, pages_ = 1, total_ = 0, want_page_ = 1, book_page_ = 1;
   char letters_[32] = "";
-  bool have_page_ = false;
+  bool offline_ = false, have_page_ = false;
   uint32_t asked_recipes_ = 0, recipes_at_ = 0;
+  tessera::Text query_;
+  uint32_t search_at_ = 0;           // millis() when what is typed is searched, 0 for nothing to search
 
   uint32_t asked_load_ = 0, asked_at_ = 0;
 

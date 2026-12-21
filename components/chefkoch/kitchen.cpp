@@ -12,6 +12,7 @@ namespace ui = tessera::ui;
 static constexpr const char *BROWSE = "call_service:chefkoch.browse";
 static constexpr const char *LOAD = "call_service:chefkoch.load_recipe";
 static constexpr const char *ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
+static constexpr uint32_t TYPING_MS = 700;        // a search waits until the typing rests this long
 static constexpr uint32_t WORD_MS = 5000;         // how long a word such as "On the list" stays
 static constexpr uint32_t ANSWER_MS = 25000;      // a question without an answer by then failed
 static constexpr uint32_t FRESH_MS = 600000;      // the Kochbuch's page is asked again after this
@@ -86,7 +87,9 @@ void Kitchen::create(const tessera::TileContext &c) {
 // ---- What Home Assistant says ----
 
 void Kitchen::on_state(JsonObjectConst) {
-  // The Kochbuch comes from Home Assistant by itself (on_tick); the sensor only says where the tile belongs.
+  if (!known_) show_view(View::BOOK);
+  known_ = true;
+  dirty_ = true;
 }
 
 bool Kitchen::answer(uint32_t re, bool ok, JsonObjectConst result) {
@@ -101,7 +104,11 @@ bool Kitchen::answer(uint32_t re, bool ok, JsonObjectConst result) {
     page_ = want_page_ = std::max(1, number(result["page"]));
     pages_ = std::max(1, number(result["pages"]));
     total_ = number(result["total"]);
-    copy(letters_, sizeof(letters_), result["letters"] | "");
+    offline_ = result["offline"] | false;
+    if (view_ == View::BOOK) {
+      book_page_ = page_;
+      copy(letters_, sizeof(letters_), result["letters"] | "");
+    }
     recipes_used_ = 0;
     for (JsonObjectConst item : result["items"].as<JsonArrayConst>()) {
       if (recipes_used_ >= CARDS) break;
@@ -112,6 +119,7 @@ bool Kitchen::answer(uint32_t re, bool ok, JsonObjectConst result) {
       r.letter = (item["letter"] | "")[0];
       r.minutes = number(item["minutes"]);
       r.rating = item["rating"] | 0.0f;
+      r.own = item["own"] | false;
     }
     have_page_ = true;
     recipes_at_ = in(0);
@@ -142,13 +150,14 @@ uint32_t Kitchen::ask(const char *service, JsonDocument &request) {
 void Kitchen::ask_recipes(int page, char letter) {
   JsonDocument request;
   JsonObject data = request["data"].to<JsonObject>();
-  data["per_page"] = columns_ * rows_;
+  data["per_page"] = view_ == View::TYPE ? columns_ : columns_ * rows_;
   if (letter) {
     const char one[2] = {letter, '\0'};
     data["letter"] = std::string(one);
   } else {
     data["page"] = page;
   }
+  if (view_ != View::BOOK) data["query"] = roomy::plain(query_);
   want_page_ = page;
   recipes_at_ = in(0);
   asked_recipes_ = ask(BROWSE, request);
@@ -168,6 +177,23 @@ void Kitchen::say(const std::string &words) {
   dirty_ = true;
 }
 
+void Kitchen::show_view(View view) {
+  if (small_) return;
+  if (view != view_ || !known_) {
+    recipes_used_ = 0;
+    have_page_ = false;
+    asked_recipes_ = 0;
+    search_at_ = 0;
+    recipes_at_ = 0;
+    page_ = want_page_ = pages_ = 1;
+    total_ = 0;
+    // Places that move take their pictures away first, or each shows a cut of the old ones until the new are here.
+    for (auto &card : cards_) if (card.picture) ui::set_picture(card.picture, "");
+  }
+  view_ = view;
+  dirty_ = true;
+}
+
 // ---- The clock ----
 
 void Kitchen::on_tick(uint32_t) {
@@ -184,9 +210,14 @@ void Kitchen::on_tick(uint32_t) {
     say(text("failed"));
   }
 
-  // The page, when it is not here yet or old; after a failure a while later again.
+  // What the view shows and does not have yet; after a failure a while later again.
   const uint32_t since = recipes_at_ ? esphome::millis() - recipes_at_ : UINT32_MAX;
-  if (!asked_recipes_ && since >= (have_page_ ? FRESH_MS : 15000)) ask_recipes(page_);
+  if (view_ == View::BOOK && !asked_recipes_ && since >= (have_page_ ? FRESH_MS : 15000)) ask_recipes(have_page_ ? page_ : book_page_);
+  if (view_ == View::FOUND && !have_page_ && !asked_recipes_ && since >= 15000) ask_recipes(1);
+  if (view_ == View::TYPE && due(search_at_)) {
+    search_at_ = 0;
+    ask_recipes(1);
+  }
 
   if (dirty_) layout();
 }
@@ -200,7 +231,7 @@ bool Kitchen::tap_repeats() {
   for (int i = 0; i < used_; ++i) {
     const Key &k = keys_[i];
     if (p.x < k.x || p.x >= k.x + k.w || p.y < k.y || p.y >= k.y + k.h) continue;
-    return k.act == Act::PAGE;
+    return k.act == Act::TYPED || k.act == Act::ERASE || k.act == Act::PAGE;
   }
   return false;
 }
@@ -232,6 +263,37 @@ void Kitchen::act(const Key &key) {
     case Act::NONE: break;
     case Act::LETTER: ask_recipes(want_page_, static_cast<char>(arg)); break;
     case Act::PAGE: ask_recipes(std::min(pages_, std::max(1, want_page_ + arg))); break;
+    case Act::BOOK: show_view(View::BOOK); break;
+    case Act::SEARCH:
+      if (view_ == View::BOOK) query_.clear();
+      show_view(View::TYPE);
+      if (!query_.empty()) search_at_ = in(0);
+      break;
+    case Act::TYPED:
+    case Act::SPACE: {
+      const std::string typed = key.act == Act::SPACE ? " " : lv_label_get_text(key.label);
+      if (query_.size() + typed.size() > QUERY_BYTES || (typed == " " && (query_.empty() || query_.back() == ' '))) break;
+      query_ += typed.c_str();
+      search_at_ = in(TYPING_MS);
+      break;
+    }
+    case Act::ERASE:
+      while (!query_.empty() && (static_cast<unsigned char>(query_.back()) & 0xC0) == 0x80) query_.pop_back();
+      if (!query_.empty()) query_.pop_back();
+      search_at_ = in(TYPING_MS);
+      break;
+    case Act::CLEAR: query_.clear(); break;
+    case Act::FIND:
+      if (query_.empty()) break;
+      show_view(View::FOUND);
+      ask_recipes(1);
+      break;
+  }
+  // An empty field finds nothing.
+  if (view_ == View::TYPE && query_.empty()) {
+    search_at_ = asked_recipes_ = 0;
+    recipes_used_ = 0;
+    have_page_ = false;
   }
 }
 
@@ -241,18 +303,19 @@ Kitchen::Key &Kitchen::put(Act act, int arg, const std::string &words, int x, in
   Key &k = keys_[std::min(used_, KEYS - 1)];
   if (used_ < KEYS) ++used_;
   k.x = x, k.y = y, k.w = w, k.h = h, k.act = act, k.arg = arg;
+  const bool row = look == Look::FIELD;
   const bool main = look == Look::MAIN;
   lv_obj_set_pos(k.box, x, y);
   lv_obj_set_size(k.box, w, h);
   ui::set_fill(k.box, Tone::NORMAL, main ? theme::ACCENT : theme::TRACK);
   lv_obj_set_style_bg_opa(k.box, look == Look::FADED ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
-  const int pad = ui::px(3);
+  const int pad = row ? ui::px(12) : ui::px(3);
   const Font face = ui::text_width(words, Font::BODY_LARGE) <= w - 2 * pad ? Font::BODY_LARGE : Font::BODY;
   ui::set_font(k.label, face);
   ui::set_color(k.label, main ? theme::ON_ACCENT : look == Look::FADED ? theme::SUBTLE : theme::INK);
   lv_obj_set_width(k.label, std::max(1, w - 2 * pad));
   lv_obj_set_pos(k.label, pad, (h - ui::line_height(face)) / 2);
-  lv_obj_set_style_text_align(k.label, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_style_text_align(k.label, row ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
   ui::set_text(k.label, words);
   show(k.box, true);
   return k;
@@ -261,17 +324,30 @@ Kitchen::Key &Kitchen::put(Act act, int arg, const std::string &words, int x, in
 void Kitchen::layout() {
   dirty_ = false;
   used_ = cards_used_ = 0;
+  right_ = width_;
   show(empty_, false);
+  show(middle_, view_ != View::TYPE);
   ui::set_color(middle_, theme::MUTED);
   ui::set_color(empty_, theme::MUTED);
-  layout_book();
+  switch (view_) {
+    case View::BOOK:
+    case View::FOUND: layout_book(); break;
+    case View::TYPE: layout_type(); break;
+  }
   for (int i = used_; i < KEYS; ++i) show(keys_[i].box, false);
   for (int i = cards_used_; i < CARDS; ++i) show(cards_[i].box, false);
 }
 
-// The row on top.
+// The row on top: keys from the right, then the title in the room left of them.
+void Kitchen::head_key(Act act, const std::string &words, Look look) {
+  const int w = std::max(ui::mm(14), ui::text_width(words, Font::BODY_LARGE) + ui::px(32));
+  right_ -= w;
+  put(act, 0, words, right_, 0, w, key_h_, look);
+  right_ -= gap_;
+}
+
 void Kitchen::head(const std::string &title) {
-  lv_obj_set_width(title_, width_);
+  lv_obj_set_width(title_, std::max(1, right_));
   lv_obj_set_pos(title_, 0, (key_h_ - ui::line_height(Font::HEADLINE)) / 2);
   ui::set_color(title_, theme::INK);
   ui::set_text(title_, title);
@@ -323,6 +399,7 @@ void Kitchen::cards(int columns, int rows, int y, int h) {
       if (!meta.empty()) meta += " · ";
       meta += tessera::fill(text("rating"), "rating", stars);
     }
+    if (r.own && view_ != View::BOOK) meta = std::string(text("own")) + (meta.empty() ? "" : " · ") + meta;
     lv_obj_set_pos(c.meta, pad, card_h - line - pad);
     lv_obj_set_width(c.meta, w - 2 * pad);
     ui::set_color(c.meta, theme::MUTED);
@@ -331,32 +408,81 @@ void Kitchen::cards(int columns, int rows, int y, int h) {
   }
 }
 
-// The Kochbuch: eight recipes, the letters and the row of pages.
+// The Kochbuch, or all that a search found: eight recipes, the letters (Kochbuch only) and the row of pages.
 void Kitchen::layout_book() {
-  head(text("book"));
+  const bool book = view_ == View::BOOK;
+  head_key(Act::SEARCH, text("search"), Look::PLAIN);
+  if (!book) head_key(Act::BOOK, text("book"), Look::PLAIN);
+  head(book ? text("book") : tessera::fill(text("found"), "query", roomy::plain(query_)));
 
   int bottom = height_ - key_h_ - gap_;
-  const int letters = std::strlen(ALPHABET), gap = ui::px(4), h = ui::mm(9);
-  const int w = (width_ - (letters - 1) * gap) / letters;
-  bottom -= h;
-  for (int i = 0; i < letters; ++i) {
-    const char c = ALPHABET[i];
-    const bool there = std::strchr(letters_, c) != nullptr;
-    bool here = false;
-    for (int r = 0; r < recipes_used_; ++r) here = here || recipes_[r].letter == c;
-    put(there ? Act::LETTER : Act::NONE, c, std::string(1, c), i * (w + gap), bottom, w, h,
-        here ? Look::MAIN : there ? Look::PLAIN : Look::FADED);
+  if (book) {
+    const int letters = std::strlen(ALPHABET), gap = ui::px(4), h = ui::mm(9);
+    const int w = (width_ - (letters - 1) * gap) / letters;
+    bottom -= h;
+    for (int i = 0; i < letters; ++i) {
+      const char c = ALPHABET[i];
+      const bool there = std::strchr(letters_, c) != nullptr;
+      bool here = false;
+      for (int r = 0; r < recipes_used_; ++r) here = here || recipes_[r].letter == c;
+      put(there ? Act::LETTER : Act::NONE, c, std::string(1, c), i * (w + gap), bottom, w, h,
+          here ? Look::MAIN : there ? Look::PLAIN : Look::FADED);
+    }
+    bottom -= gap_;
   }
-  bottom -= gap_;
   const int top = key_h_ + gap_;
   cards(columns_, rows_, top, bottom - top);
   if (!recipes_used_) {
-    ui::set_text(empty_, text(have_page_ ? "book_empty" : "loading"));
+    ui::set_text(empty_, text(!have_page_ ? "loading" : book ? "book_empty" : "found_none"));
     show(empty_, true);
   }
   std::string where = tessera::fill(tessera::format(text("page"), want_page_).c_str(), "total", std::to_string(pages_));
   if (have_page_) where += " · " + tessera::format(text("recipes"), total_);
+  if (offline_ && !book) where = text("offline");
   foot(Act::PAGE, want_page_ > 1, Act::PAGE, want_page_ < pages_, where);
+}
+
+// The keyboard, the field above it, and the first recipes found between them.
+void Kitchen::layout_type() {
+  head_key(Act::BOOK, text("close"), Look::PLAIN);
+  head(word_.empty() ? text("search") : roomy::plain(word_));
+
+  const int top = key_h_ + gap_;
+  put(Act::NONE, 0, query_.empty() ? text("type") : roomy::plain(query_) + "|", 0, top, width_, key_h_, Look::FIELD);
+  if (query_.empty()) ui::set_color(keys_[used_ - 1].label, theme::MUTED);
+
+  const char *rows[4] = {"1234567890", text("keys_1"), text("keys_2"), text("keys_3")};
+  const int gap = ui::px(6), h = ui::mm(9);
+  const int w = (width_ - 10 * gap) / 11;
+  int y = height_ - 5 * h - 4 * gap;
+  const int keyboard = y;
+  for (const char *row : rows) {
+    int n = 0;
+    for (const char *s = row; *s; ++s) if ((static_cast<unsigned char>(*s) & 0xC0) != 0x80) ++n;
+    const bool erase = row == rows[3];
+    int x = (width_ - n * (w + gap) - (erase ? 2 * w + gap : -gap)) / 2;
+    for (const char *s = row; *s;) {
+      const char *end = s + 1;
+      while ((static_cast<unsigned char>(*end) & 0xC0) == 0x80) ++end;
+      put(Act::TYPED, 0, std::string(s, end), x, y, w, h, Look::PLAIN);
+      x += w + gap;
+      s = end;
+    }
+    if (erase) put(Act::ERASE, 0, text("erase"), x, y, 2 * w + gap, h, Look::PLAIN);
+    y += h + gap;
+  }
+  const int side = 2 * w + gap;
+  put(Act::CLEAR, 0, text("clear"), 0, y, side, h, Look::PLAIN);
+  put(Act::SPACE, 0, text("space"), side + gap, y, width_ - 2 * (side + gap), h, Look::PLAIN);
+  put(query_.empty() ? Act::NONE : Act::FIND, 0, text("show_all"), width_ - side, y, side, h, query_.empty() ? Look::FADED : Look::MAIN);
+
+  const int cards_y = top + key_h_ + gap_;
+  cards(columns_, 1, cards_y, keyboard - gap_ - cards_y);
+  if (!recipes_used_ && !query_.empty()) {
+    ui::set_text(empty_, text(have_page_ && !asked_recipes_ && !search_at_ ? "found_none" : "searching"));
+    lv_obj_set_pos(empty_, 0, cards_y + ui::line_height(Font::HEADLINE) / 2);
+    show(empty_, true);
+  }
 }
 
 }  // namespace esphome::chefkoch
