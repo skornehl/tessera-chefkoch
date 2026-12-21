@@ -86,7 +86,7 @@ class Kitchen : public tessera::Tile {
   void open_recipe(const Recipe &recipe);
   void say(const std::string &words);
   void press(const tessera::Text &button);
-  void run(const tessera::Text &script);
+  bool run(const tessera::Text &script);
   bool sure(Act act);
   bool picked(int index) const { return index >= 0 && index < MOST_PICKS && (picks_[index / 32] >> (index % 32) & 1u); }
   int picks() const;
@@ -131,6 +131,7 @@ class Kitchen : public tessera::Tile {
 
   // The timer: when it ends, and until when the page says that it did.
   uint32_t epoch_ = 0, timer_ends_ = 0, timer_done_ = 0;
+  uint32_t timer_rests_ = 0;         // millis() when the key that starts one takes taps again, 0 for now
   int timer_key_ = -1;               // the key it shows in, -1 for none
   size_t timer_chars_ = 0;
 
