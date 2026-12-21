@@ -57,7 +57,8 @@ end after a few words. A list of words arrives whole (up to about 2.5 KB per til
 
 ## The Kitchen tile (in the making)
 
-The tile **Kitchen** fills a page of its own: your saved recipes with pictures, eight on a page, A to Z; a tap on a recipe loads it. It needs a
+The tile **Kitchen** fills a page of its own: your saved recipes with pictures, eight on a page, A to Z, and a search with a keyboard in
+your cookbook and on Chefkoch; a tap on a recipe loads it. It needs a
 ha-chefkoch newer than 0.1.3 (with the action `chefkoch.browse`); choose `sensor.chefkoch_kochschritt` as its entity.
 
 ## Good to know
