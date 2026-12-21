@@ -55,13 +55,24 @@ Tessera sends each text of a tile's data to the screen cut at 48 bytes, so a who
 end after a few words. A list of words arrives whole (up to about 2.5 KB per tile), and the plugin joins it again;
 `"\n"` in the list starts a new line (the ingredients). A later version of ha-chefkoch may give this attribute itself.
 
+## The Kitchen tile (in the making)
+
+The tile **Kitchen** fills a page of its own: your saved recipes with pictures, eight on a page, A to Z; a tap on a recipe loads it. It needs a
+ha-chefkoch newer than 0.1.3 (with the action `chefkoch.browse`); choose `sensor.chefkoch_kochschritt` as its entity.
+
 ## Good to know
 
 - The tile follows the sensor: Back, Next and the timer act in Home Assistant, and the screen shows the new step as
   soon as the sensor changes.
 - Actions it calls: `button.press` (back, next, done) and `script.turn_on` (timer). The screen must be allowed to
   perform actions in Home Assistant.
-- No internet service: everything comes from Home Assistant.
+- The Kitchen tile asks Home Assistant for the recipes (`chefkoch.browse`) and loads one (`chefkoch.load_recipe`).
+
+## Privacy
+
+The recipes' pictures come from Chefkoch's picture host (`img.chefkoch-cdn.de`); your Tessera app fetches them, so the
+host sees your home's address and which pictures it asks for. What you search and your cookbook go through ha-chefkoch
+to Chefkoch. The plugin itself sends nothing anywhere else.
 
 ## Releases
 

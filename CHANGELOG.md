@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0
+- New tile **Kitchen** (in the making): a whole page with the Kochbuch with its pictures, A to Z.
+
 ## 0.1.2
 - Uses less of the memory inside the chip, which the screen shares with Wi-Fi: the step's words are laid out
   straight from where they are kept, without copies of the text.
