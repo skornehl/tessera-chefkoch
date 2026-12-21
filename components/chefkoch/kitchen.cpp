@@ -11,8 +11,10 @@ namespace ui = tessera::ui;
 
 static constexpr const char *BROWSE = "call_service:chefkoch.browse";
 static constexpr const char *LOAD = "call_service:chefkoch.load_recipe";
+static constexpr const char *SAVE = "call_service:chefkoch.save_recipe";
 static constexpr const char *LINES_OF = "call_service:chefkoch.ingredients";
 static constexpr const char *SHOP_FOR = "call_service:chefkoch.add_ingredients_to_list";
+static constexpr uint32_t HEART = 0xF02D1;         // mdi:heart
 static constexpr const char *ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
 static constexpr uint32_t TYPING_MS = 700;        // a search waits until the typing rests this long
 static constexpr uint32_t WORD_MS = 5000;         // how long a word such as "On the list" stays
@@ -95,6 +97,12 @@ void Kitchen::create(const tessera::TileContext &c) {
     if (pictures) card.picture = ui::picture(card.box);
     card.title = ui::text(card.box, Font::BODY, theme::INK);
     card.meta = ui::label(card.box, Font::BODY, theme::MUTED);
+    // Made last, so it lies over the picture.
+    card.heart = ui::block(card.box, theme::TRACK);
+    ui::takes_taps(card.heart);
+    card.heart_icon = ui::label(card.heart, Font::ICON_SMALL, theme::MUTED);
+    lv_obj_set_style_text_align(card.heart_icon, LV_TEXT_ALIGN_CENTER, 0);
+    ui::set_text(card.heart_icon, ui::icon(HEART));
   }
   for (auto &key : keys_) {
     key.box = ui::block(c.parent, theme::TRACK);
@@ -212,6 +220,15 @@ bool Kitchen::answer(uint32_t re, bool ok, JsonObjectConst result) {
     }
     return true;
   }
+  if (re == asked_save_) {
+    asked_save_ = 0;
+    dirty_ = true;
+    say(text(ok ? "saved" : "failed"));
+    if (ok)
+      for (int i = 0; i < recipes_used_; ++i)
+        if (std::strcmp(recipes_[i].id, saving_) == 0) recipes_[i].own = true;
+    return true;
+  }
   if (re == asked_shop_) {
     asked_shop_ = 0;
     dirty_ = true;
@@ -276,6 +293,16 @@ void Kitchen::open_recipe(const Recipe &recipe) {
   request["data"]["recipe_id"] = std::string(recipe.id);
   asked_load_ = ask(LOAD, request);
   if (asked_load_) say(text("loading"));
+}
+
+// Into the Kochbuch on Chefkoch; one at a time.
+void Kitchen::save_recipe(const Recipe &recipe) {
+  if (asked_save_ || recipe.own) return;
+  JsonDocument request;
+  request["data"]["recipe_id"] = std::string(recipe.id);
+  copy(saving_, sizeof(saving_), recipe.id);
+  asked_save_ = ask(SAVE, request);
+  if (asked_save_) say(text("saving"));
 }
 
 void Kitchen::press(const tessera::Text &button) {
@@ -354,8 +381,8 @@ void Kitchen::on_tick(uint32_t epoch) {
     if (timer_key_ >= 0 && left.size() == timer_chars_ && sure_ != Act::TIMER_STOP) ui::set_text(keys_[timer_key_].label, left);
     else dirty_ = true;
   }
-  if (due(asked_at_) && (asked_recipes_ || asked_lines_ || asked_load_ || asked_shop_)) {
-    asked_recipes_ = asked_lines_ = asked_load_ = asked_shop_ = 0;
+  if (due(asked_at_) && (asked_recipes_ || asked_lines_ || asked_load_ || asked_shop_ || asked_save_)) {
+    asked_recipes_ = asked_lines_ = asked_load_ = asked_shop_ = asked_save_ = 0;
     asked_at_ = 0;
     recipes_at_ = in(0);
     say(text("failed"));
@@ -403,7 +430,8 @@ void Kitchen::on_tap() {
   for (int i = 0; i < cards_used_; ++i) {
     const Card &c = cards_[i];
     if (p.x < c.x || p.x >= c.x + c.w || p.y < c.y || p.y >= c.y + c.h) continue;
-    open_recipe(recipes_[i]);
+    if (p.x >= c.heart_x && p.x < c.heart_x + c.heart_w && p.y < c.y + c.heart_w) save_recipe(recipes_[i]);
+    else open_recipe(recipes_[i]);
     layout();
     return;
   }
@@ -621,6 +649,18 @@ void Kitchen::cards(int columns, int rows, int y, int h) {
     lv_obj_set_width(c.meta, w - 2 * pad);
     ui::set_color(c.meta, theme::MUTED);
     ui::set_text(c.meta, meta);
+    // Its heart, in the corner: blue when it is in the Kochbuch, else a key that puts it there.
+    const bool search = view_ != View::BOOK, waits = asked_save_ && std::strcmp(r.id, saving_) == 0;
+    const int heart_w = std::min(ui::mm(10), w / 3), icon_h = ui::line_height(Font::ICON_SMALL);
+    c.heart_w = search ? heart_w : 0;
+    c.heart_x = c.x + w - heart_w;
+    show(c.heart, search);
+    lv_obj_set_pos(c.heart, w - heart_w, 0);
+    lv_obj_set_size(c.heart, heart_w, heart_w);
+    ui::set_fill(c.heart, Tone::NORMAL, r.own ? theme::ACCENT : theme::TRACK);
+    ui::set_color(c.heart_icon, r.own ? theme::ON_ACCENT : waits ? theme::SUBTLE : theme::INK);
+    lv_obj_set_width(c.heart_icon, heart_w);
+    lv_obj_set_pos(c.heart_icon, 0, (heart_w - icon_h) / 2);
     show(c.box, true);
   }
 }

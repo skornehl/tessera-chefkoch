@@ -4,7 +4,7 @@
 # back, start the step's timer and go on. The words come pre-split by Home Assistant (attribute `teile`), because a
 # plugin's texts reach the screen at most 48 bytes each (README, "Set up").
 id: chefkoch
-version: 0.2.1
+version: 0.3.0
 api: "0.31"
 icon: chef-hat
 maintainer: skornehl
@@ -18,10 +18,11 @@ flash_kb: 24
 
 permissions:
   home_assistant_actions: ["button.press", "script.turn_on"]
-  # Pages of recipes and ingredients, a recipe to cook, and what to buy: services of ha-chefkoch that answer.
+  # Pages of recipes and ingredients, a recipe to cook or to save, and what to buy: services of ha-chefkoch that answer.
   ha_commands:
     - call_service:chefkoch.browse
     - call_service:chefkoch.load_recipe
+    - call_service:chefkoch.save_recipe
     - call_service:chefkoch.ingredients
     - call_service:chefkoch.add_ingredients_to_list
   # The recipes' pictures.

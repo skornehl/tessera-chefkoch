@@ -50,7 +50,9 @@
     "timer_left": "Timer {time}",
     "timer_done": "Timer fertig",
     "replace": "Nochmal tippen: ersetzt das laufende Rezept",
-    "sure_all": "Wirklich alles?"
+    "sure_all": "Wirklich alles?",
+    "saving": "Kommt ins Kochbuch",
+    "saved": "Steht jetzt im Kochbuch"
   },
   "app": {
     "name": "Chefkoch",

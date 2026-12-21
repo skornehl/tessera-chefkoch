@@ -50,7 +50,9 @@
     "timer_left": "Timer {time}",
     "timer_done": "Timer is done",
     "replace": "Tap again to replace the recipe you are cooking",
-    "sure_all": "Really all?"
+    "sure_all": "Really all?",
+    "saving": "Saving to the cookbook",
+    "saved": "Now in the cookbook"
   },
   "app": {
     "name": "Chefkoch",

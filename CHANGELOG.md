@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.1
+## 0.3.0
+- A recipe found by the **Kitchen** tile's search has a heart: a tap saves it in your cookbook on Chefkoch. It needs a
+  ha-chefkoch with `chefkoch.save_recipe`.
 - The **Kitchen** tile's timer key is grey and takes no taps for 30 seconds after it started a timer, so a second tap does
   not start another one.
 
