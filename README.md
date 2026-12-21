@@ -5,69 +5,51 @@
 > **Work in progress (WIP).** This plugin is in its first versions and runs on one kitchen screen so far. Expect
 > changes, and please report what does not work.
 
-Cook along on a [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) screen: the current step of the
-recipe that [ha-chefkoch](https://github.com/skornehl/ha-chefkoch) is cooking, large enough to read from the stove.
+The kitchen page of a [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) screen for
+[ha-chefkoch](https://github.com/skornehl/ha-chefkoch): pick a recipe, buy for it and cook it, all on one page.
 
-- On top: the recipe's name and where you are ("Step 3 of 7", or "Ingredients" before the first step).
-- In the middle: the step's words in the largest of the screen's fonts that fits the tile.
-- At the bottom: **Back**, **Timer 12 min** (when the step names a time and a timer script is chosen) and **Next**,
-  which becomes **Done** on the last step.
-- A tap on the words goes on (right half) or back (left half).
+- **Cookbook**: your saved recipes with pictures, eight on a page, A to Z. A tap on a letter goes there, a tap on a
+  recipe loads it.
+- **Search**: a keyboard with the first hits above it while you type, from your cookbook and from Chefkoch. **Show all**
+  gives every hit, page by page.
+- **Ingredients**: tap what you need and put it on the shopping list, or put everything on it at once.
+- **Steps**: the current step in the largest font that fits, with **Back**, **Next** (**Done** on the last step) and a
+  timer key when the step names a time. A tap on the words goes on (right half) or back (left half).
+- **Timer**: what is left of it shows at the top in every view. A tap on it, and a second one to be sure, stops it.
+
+The page follows the cooking: a recipe or a step chosen elsewhere in Home Assistant shows here too.
 
 ## Set up
 
-1. Install [ha-chefkoch](https://github.com/skornehl/ha-chefkoch) in Home Assistant and start a recipe once, so
-   `sensor.chefkoch_kochschritt` has a value.
-2. Add the template sensor below to Home Assistant (in a package or `configuration.yaml`) and reload template entities.
-   It hands the step's words to the screen as a list (see "Why a template sensor").
-3. In Tessera, open Plugins, **Add with a link**, and paste `https://github.com/skornehl/tessera-chefkoch`. Add it to
+1. Install [ha-chefkoch](https://github.com/skornehl/ha-chefkoch) in Home Assistant, newer than 0.1.3 (with the action
+   `chefkoch.browse`).
+2. In Tessera, open Plugins, **Add with a link**, and paste `https://github.com/skornehl/tessera-chefkoch`. Add it to
    your kitchen screen; the screen builds once.
-4. In Layout, place the **Cooking step** tile from the library's Plugins group, as large as you like (3x2 up to the
-   whole page; 5x4 on a 10-inch screen reads well from a few metres).
-5. In the inspector, choose `sensor.kochen_tessera` as its entity. The keys default to the buttons of ha-chefkoch;
-   choose a script under **Timer script** if you want a timer key.
+3. In Layout, place the **Kitchen** tile from the library's Plugins group on a page of its own. It needs a screen of
+   about 7 inches or more.
+4. In the inspector, choose `sensor.chefkoch_kochschritt` as its entity. The rest is optional:
 
-```yaml
-template:
-  - sensor:
-      - name: Kochen Tessera
-        unique_id: kochen_tessera
-        icon: mdi:chef-hat
-        state: "{{ states('sensor.chefkoch_kochschritt')[:100] }}"
-        attributes:
-          rezept: "{{ state_attr('sensor.chefkoch_kochschritt', 'rezept') or '' }}"
-          schritt: "{{ state_attr('sensor.chefkoch_kochschritt', 'schritt') | int(0) }}"
-          schritte_gesamt: "{{ state_attr('sensor.chefkoch_kochschritt', 'schritte_gesamt') | int(0) }}"
-          timer_minuten: "{{ state_attr('sensor.chefkoch_kochschritt', 'timer_minuten') | int(0) }}"
-          letzter_schritt: "{{ state_attr('sensor.chefkoch_kochschritt', 'letzter_schritt') | bool(false) }}"
-          teile: >-
-            {% set ns = namespace(w=[]) %}
-            {% for zeile in (state_attr('sensor.chefkoch_kochschritt', 'text') or '').split('\n') if zeile | trim %}
-              {% if ns.w %}{% set ns.w = ns.w + ['\n'] %}{% endif %}
-              {% set ns.w = ns.w + zeile.split() %}
-            {% endfor %}
-            {{ ns.w }}
-```
+| Option | What it is for |
+|---|---|
+| Shopping list | The to-do list the ingredients go to; without it there is no key for it. |
+| Timer | The timer helper whose remaining time shows. |
+| Timer script | Starts the timer of the current step; without it there is no timer key. |
+| Timer stop script | Cancels the running timer. |
 
-## Why a template sensor
+The keys for back, next and done default to the buttons of ha-chefkoch.
 
-Tessera sends each text of a tile's data to the screen cut at 48 bytes, so a whole recipe step in one attribute would
-end after a few words. A list of words arrives whole (up to about 2.5 KB per tile), and the plugin joins it again;
-`"\n"` in the list starts a new line (the ingredients). A later version of ha-chefkoch may give this attribute itself.
+## The older tile: Cooking step
 
-## The Kitchen tile (in the making)
-
-The tile **Kitchen** fills a page of its own: your saved recipes with pictures, eight on a page, A to Z, and a search with a keyboard in
-your cookbook and on Chefkoch; a tap on a recipe loads it. It needs a
-ha-chefkoch newer than 0.1.3 (with the action `chefkoch.browse`); choose `sensor.chefkoch_kochschritt` as its entity.
+The tile **Cooking step** (3x2 up to the whole page) shows only the current step. It reads a template sensor with the
+attributes `rezept`, `schritt`, `schritte_gesamt`, `timer_minuten`, `letzter_schritt` and `teile` (the step's words as
+a list, `"\n"` for a new line). New set-ups do not need it.
 
 ## Good to know
 
-- The tile follows the sensor: Back, Next and the timer act in Home Assistant, and the screen shows the new step as
-  soon as the sensor changes.
 - Actions it calls: `button.press` (back, next, done) and `script.turn_on` (timer). The screen must be allowed to
   perform actions in Home Assistant.
-- The Kitchen tile asks Home Assistant for the recipes (`chefkoch.browse`) and loads one (`chefkoch.load_recipe`).
+- It asks Home Assistant for the recipes (`chefkoch.browse`), loads one (`chefkoch.load_recipe`), and gets and buys the
+  ingredients (`chefkoch.ingredients`, `chefkoch.add_ingredients_to_list`).
 
 ## Privacy
 

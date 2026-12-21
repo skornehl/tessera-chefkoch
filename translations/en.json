@@ -16,9 +16,11 @@
     "small": "The kitchen needs more room",
     "failed": "That did not work",
     "loading": "Loading",
+    "sure": "Really?",
     "own": "My cookbook",
     "minutes": "{n} min",
     "rating": "{rating} of 5",
+    "go_on": "Go on cooking",
     "search": "Search",
     "book": "Cookbook",
     "found": "Search: {query}",
@@ -36,11 +38,23 @@
     "erase": "Delete",
     "clear": "Clear",
     "space": "Space",
-    "show_all": "Show all"
+    "show_all": "Show all",
+    "end": "Stop",
+    "lines_none": "No ingredients",
+    "servings": "for 1 serving | for {n} servings",
+    "shop_all": "All to the shopping list",
+    "shop_some": "1 ingredient to the shopping list | {n} ingredients to the shopping list",
+    "on_list": "1 ingredient is on the list | {n} ingredients are on the list",
+    "start": "Start cooking",
+    "to_step": "To step {n}",
+    "timer_left": "Timer {time}",
+    "timer_done": "Timer is done",
+    "replace": "Tap again to replace the recipe you are cooking",
+    "sure_all": "Really all?"
   },
   "app": {
     "name": "Chefkoch",
-    "summary": "Cook along: the current recipe step large on the screen, with keys for back, timer and next.",
+    "summary": "Pick recipes and cook along: cookbook with pictures, search, shopping list, steps and timer on one page.",
     "tile_name": "Cooking step",
     "tile_example": "Step 3 of 7",
     "opt_back": "Back key",
@@ -51,6 +65,12 @@
     "opt_finish_hint": "The button that ends cooking, shown on the last step (button.chefkoch_kochen_beenden).",
     "opt_timer": "Timer script",
     "opt_timer_hint": "A script that starts the timer of the current step. Leave empty for no timer key.",
-    "kitchen_name": "Kitchen"
+    "kitchen_name": "Kitchen",
+    "opt_list": "Shopping list",
+    "opt_list_hint": "The to-do list the ingredients go to. Leave empty for no key.",
+    "opt_clock": "Timer",
+    "opt_clock_hint": "The timer helper that the timer script starts; what is left of it shows at the top of the page.",
+    "opt_timer_stop": "Timer stop script",
+    "opt_timer_stop_hint": "A script that cancels the running timer. Leave empty to only show the time left."
   }
 }
