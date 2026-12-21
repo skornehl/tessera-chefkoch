@@ -4,7 +4,7 @@
 # back, start the step's timer and go on. The words come pre-split by Home Assistant (attribute `teile`), because a
 # plugin's texts reach the screen at most 48 bytes each (README, "Set up").
 id: chefkoch
-version: 0.2.0
+version: 0.2.1
 api: "0.31"
 icon: chef-hat
 maintainer: skornehl

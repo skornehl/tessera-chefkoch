@@ -4,7 +4,7 @@ tiles:
   - { tile: kitchen, name: Cookbook, entity: sensor.idle, options: {"list": "todo.einkauf", "timer": "timer.kueche", "timer_start": "script.timer_start", "timer_stop": "script.timer_stop"}, sizes: [full] }
   - { tile: kitchen, name: Search, entity: sensor.idle_search, options: {"list": "todo.einkauf", "timer": "timer.kueche", "timer_start": "script.timer_start", "timer_stop": "script.timer_stop"}, sizes: [full], then: [[0.85, 0.11], [0.45, 0.66], [0.27, 0.73], [0.93, 0.90]] }
   - { tile: kitchen, name: Ingredients, entity: sensor.ingredients, options: {"list": "todo.einkauf", "timer": "timer.kueche", "timer_start": "script.timer_start", "timer_stop": "script.timer_stop"}, sizes: [full], then: [[0.25, 0.30], [0.25, 0.40]] }
-  - { tile: kitchen, name: Step, entity: sensor.step, options: {"list": "todo.einkauf", "timer": "timer.kueche", "timer_start": "script.timer_start", "timer_stop": "script.timer_stop"}, sizes: [full] }
+  - { tile: kitchen, name: Step, entity: sensor.step, options: {"list": "todo.einkauf", "timer": "timer.kueche", "timer_start": "script.timer_start", "timer_stop": "script.timer_stop"}, sizes: [full], then: [[0.27, 0.90], [0.27, 0.90]] }
   - tile: step
     name: Cooking
     entity: sensor.kochen_tessera

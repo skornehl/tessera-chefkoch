@@ -17,6 +17,7 @@ static constexpr const char *ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#";
 static constexpr uint32_t TYPING_MS = 700;        // a search waits until the typing rests this long
 static constexpr uint32_t WORD_MS = 5000;         // how long a word such as "On the list" stays
 static constexpr uint32_t SURE_MS = 4000;         // how long a key waits for its second tap
+static constexpr uint32_t TIMER_REST_MS = 30000;  // how long the timer key rests after it started one
 static constexpr uint32_t ANSWER_MS = 25000;      // a question without an answer by then failed
 static constexpr uint32_t FRESH_MS = 600000;      // the Kochbuch's page is asked again after this
 static constexpr uint32_t DONE_SECONDS = 600;     // how long the page says that the timer ended
@@ -280,8 +281,11 @@ void Kitchen::open_recipe(const Recipe &recipe) {
 void Kitchen::press(const tessera::Text &button) {
   if (!button.empty() && !tessera::action("button.press", roomy::plain(button))) say(text("failed"));
 }
-void Kitchen::run(const tessera::Text &script) {
-  if (!script.empty() && !tessera::action("script.turn_on", roomy::plain(script))) say(text("failed"));
+bool Kitchen::run(const tessera::Text &script) {
+  if (script.empty()) return false;
+  if (tessera::action("script.turn_on", roomy::plain(script))) return true;
+  say(text("failed"));
+  return false;
 }
 
 void Kitchen::say(const std::string &words) {
@@ -343,6 +347,7 @@ void Kitchen::on_tick(uint32_t epoch) {
     sure_ = Act::NONE;
     dirty_ = true;
   }
+  if (due(timer_rests_)) timer_rests_ = 0, dirty_ = true;
   if (timer_done_ && epoch >= timer_done_) timer_done_ = 0, dirty_ = true;
   if (timer_ends_ && !dirty_) {   // its minutes and seconds, in its key alone while they stay as wide
     const std::string left = clock_text();
@@ -462,7 +467,9 @@ void Kitchen::act(const Key &key) {
     case Act::LIST: show_view(View::LIST); break;
     case Act::STEP_BACK: press(back_); break;
     case Act::STEP_NEXT: press(last_ ? finish_ : next_); break;
-    case Act::TIMER_START: run(timer_start_); break;
+    case Act::TIMER_START:
+      if (run(timer_start_)) timer_rests_ = in(TIMER_REST_MS);
+      break;
     case Act::TIMER_STOP:
       if (sure(Act::TIMER_STOP)) run(timer_stop_);
       break;
@@ -767,7 +774,7 @@ void Kitchen::layout_cook() {
   if (minutes_ > 0 && !timer_start_.empty()) {
     const std::string start = tessera::format(text("timer"), minutes_);
     const int timer_w = std::max(w, ui::text_width(start, Font::BODY_LARGE) + ui::px(36));
-    put(Act::TIMER_START, 0, start, left, y, timer_w, key_h_, Look::PLAIN);
+    put(timer_rests_ ? Act::NONE : Act::TIMER_START, 0, start, left, y, timer_w, key_h_, timer_rests_ ? Look::FADED : Look::PLAIN);
     left += timer_w + gap_;
   }
   lv_obj_set_width(middle_, std::max(1, width_ - w - gap_ - left));

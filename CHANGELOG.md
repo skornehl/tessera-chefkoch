@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- The **Kitchen** tile's timer key is grey and takes no taps for 30 seconds after it started a timer, so a second tap does
+  not start another one.
+
 ## 0.2.0
 - New tile **Kitchen**: a whole page with the Kochbuch and its pictures, a search with a keyboard, the ingredients for
   the shopping list, the steps and the timer. It needs no template sensor, and a ha-chefkoch with `chefkoch.browse`.
