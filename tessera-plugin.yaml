@@ -1,5 +1,5 @@
-# Chefkoch: the kitchen page of a Tessera screen. The tile "kitchen" fills a page: the Kochbuch with pictures and a
-# search with a keyboard. The tile "step" shows the current step of the recipe that the Home Assistant
+# Chefkoch: the kitchen page of a Tessera screen. The tile "kitchen" fills a page: the Kochbuch with pictures, a search
+# with a keyboard, the ingredients for the shopping list, the steps and the timer. The tile "step" shows the current step of the recipe that the Home Assistant
 # integration ha-chefkoch (github.com/skornehl/ha-chefkoch) is cooking, in the largest font that fits, with keys to go
 # back, start the step's timer and go on. The words come pre-split by Home Assistant (attribute `teile`), because a
 # plugin's texts reach the screen at most 48 bytes each (README, "Set up").
@@ -18,10 +18,12 @@ flash_kb: 24
 
 permissions:
   home_assistant_actions: ["button.press", "script.turn_on"]
-  # Pages of recipes and a recipe to cook: services of ha-chefkoch that answer.
+  # Pages of recipes and ingredients, a recipe to cook, and what to buy: services of ha-chefkoch that answer.
   ha_commands:
     - call_service:chefkoch.browse
     - call_service:chefkoch.load_recipe
+    - call_service:chefkoch.ingredients
+    - call_service:chefkoch.add_ingredients_to_list
   # The recipes' pictures.
   network: [img.chefkoch-cdn.de]
 attributes: [cloud]
@@ -32,14 +34,22 @@ tiles:
     name: kitchen_name
     icon: chef-hat
     sizes: { min: 3x3, max: 5x5, full: true }
-    # Its keys, recipes and labels, and a page of recipes.
-    memory: 12000
+    # Its keys, recipes and labels, a page of recipes or ingredients, and the words of the step.
+    memory: 14000
     pictures: 8
     domains: [sensor]
     attributes: [rezept_id, rezept_stuecke, text_stuecke, schritt, schritte_gesamt, timer_minuten, letzter_schritt]
     has_attributes: [text_stuecke]
     example: tile_example
     preview: { title: "{state}" }
+    options:
+      - { id: list, kind: entity, domains: [todo], label: opt_list, hint: opt_list_hint }
+      - { id: timer, kind: entity, domains: [timer], attributes: [finishes_at], label: opt_clock, hint: opt_clock_hint }
+      - { id: timer_start, kind: entity, domains: [script], label: opt_timer, hint: opt_timer_hint }
+      - { id: timer_stop, kind: entity, domains: [script], label: opt_timer_stop, hint: opt_timer_stop_hint }
+      - { id: back, kind: entity, domains: [button], label: opt_back, hint: opt_back_hint, default: button.chefkoch_zuruck }
+      - { id: next, kind: entity, domains: [button], label: opt_next, hint: opt_next_hint, default: button.chefkoch_weiter }
+      - { id: finish, kind: entity, domains: [button], label: opt_finish, hint: opt_finish_hint, default: button.chefkoch_kochen_beenden }
   - id: step
     name: tile_name
     icon: chef-hat

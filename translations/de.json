@@ -16,9 +16,11 @@
     "small": "Die Küche braucht mehr Platz",
     "failed": "Das hat nicht geklappt",
     "loading": "Wird geladen",
+    "sure": "Wirklich?",
     "own": "Mein Kochbuch",
     "minutes": "{n} min",
     "rating": "{rating} von 5",
+    "go_on": "Weiterkochen",
     "search": "Suchen",
     "book": "Kochbuch",
     "found": "Suche: {query}",
@@ -36,11 +38,23 @@
     "erase": "Löschen",
     "clear": "Leeren",
     "space": "Leerzeichen",
-    "show_all": "Alle zeigen"
+    "show_all": "Alle zeigen",
+    "end": "Beenden",
+    "lines_none": "Keine Zutaten",
+    "servings": "für 1 Portion | für {n} Portionen",
+    "shop_all": "Alles auf die Einkaufsliste",
+    "shop_some": "1 Zutat auf die Einkaufsliste | {n} Zutaten auf die Einkaufsliste",
+    "on_list": "1 Zutat steht auf der Liste | {n} Zutaten stehen auf der Liste",
+    "start": "Kochen starten",
+    "to_step": "Zu Schritt {n}",
+    "timer_left": "Timer {time}",
+    "timer_done": "Timer fertig",
+    "replace": "Nochmal tippen: ersetzt das laufende Rezept",
+    "sure_all": "Wirklich alles?"
   },
   "app": {
     "name": "Chefkoch",
-    "summary": "Mitkochen: der aktuelle Rezeptschritt groß auf dem Display, mit Tasten für Zurück, Timer und Weiter.",
+    "summary": "Rezepte aussuchen und mitkochen: Kochbuch mit Bildern, Suche, Einkaufsliste, Schritte und Timer auf einer Seite.",
     "tile_name": "Kochschritt",
     "tile_example": "Schritt 3 von 7",
     "opt_back": "Zurück-Taste",
@@ -51,6 +65,12 @@
     "opt_finish_hint": "Der Knopf, der das Kochen beendet; erscheint im letzten Schritt (button.chefkoch_kochen_beenden).",
     "opt_timer": "Timer-Skript",
     "opt_timer_hint": "Ein Skript, das den Timer des aktuellen Schritts startet. Leer lassen für keine Timer-Taste.",
-    "kitchen_name": "Küche"
+    "kitchen_name": "Küche",
+    "opt_list": "Einkaufsliste",
+    "opt_list_hint": "Die To-do-Liste, auf die die Zutaten kommen. Leer lassen für keine Taste.",
+    "opt_clock": "Timer",
+    "opt_clock_hint": "Der Timer-Helfer, den das Timer-Skript startet; seine Restzeit steht oben auf der Seite.",
+    "opt_timer_stop": "Timer-Stopp-Skript",
+    "opt_timer_stop_hint": "Ein Skript, das den laufenden Timer abbricht. Leer lassen, damit die Restzeit nur angezeigt wird."
   }
 }
