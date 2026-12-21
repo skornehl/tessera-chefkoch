@@ -11,7 +11,17 @@
     "timer": "Timer {n} min",
     "nothing": "No recipe is being cooked",
     "nothing_hint": "Start a recipe in Home Assistant",
-    "choose": "Choose the cooking sensor"
+    "choose": "Choose the cooking sensor",
+    "decimal": ".",
+    "small": "The kitchen needs more room",
+    "failed": "That did not work",
+    "loading": "Loading",
+    "minutes": "{n} min",
+    "rating": "{rating} of 5",
+    "book": "Cookbook",
+    "book_empty": "Your cookbook is empty",
+    "page": "Page {n} of {total}",
+    "recipes": "1 recipe | {n} recipes"
   },
   "app": {
     "name": "Chefkoch",
@@ -25,6 +35,7 @@
     "opt_finish": "Done key",
     "opt_finish_hint": "The button that ends cooking, shown on the last step (button.chefkoch_kochen_beenden).",
     "opt_timer": "Timer script",
-    "opt_timer_hint": "A script that starts the timer of the current step. Leave empty for no timer key."
+    "opt_timer_hint": "A script that starts the timer of the current step. Leave empty for no timer key.",
+    "kitchen_name": "Kitchen"
   }
 }

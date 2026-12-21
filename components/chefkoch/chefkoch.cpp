@@ -1,4 +1,5 @@
 #include "chefkoch.h"
+#include "kitchen.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -283,6 +284,22 @@ class StepTile : public tessera::Tile {
 
 void Chefkoch::setup() {
   add_tile("step", [this]() { return new StepTile(this); });
+  add_tile("kitchen", [this]() { return new Kitchen(this); });
+}
+
+void Chefkoch::add(Kitchen *kitchen) { kitchens_.push_back(kitchen); }
+void Chefkoch::remove(Kitchen *kitchen) {
+  kitchens_.erase(std::remove(kitchens_.begin(), kitchens_.end(), kitchen), kitchens_.end());
+}
+
+void Chefkoch::on_message(JsonObjectConst message) {
+  const uint32_t re = message["re"] | 0u;
+  if (!re) return;
+  for (auto *k : kitchens_)
+    if (k->answer(re, message["ok"] | false, message["result"])) {
+      tessera::refresh();   // the tile paints it in its next tick
+      return;
+    }
 }
 
 }  // namespace esphome::chefkoch

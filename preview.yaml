@@ -1,12 +1,29 @@
-# What tools/preview.py shows (docs/PREVIEW.md): a step of a recipe with a timer, and the ingredients. Never a secret.
+# What tools/preview.py shows (docs/PREVIEW.md): the kitchen page in each of its views, and the older tile with a step of
+# a recipe. Every recipe, picture and entity is made up. Never a secret.
 tiles:
+  - { tile: kitchen, name: Cookbook, entity: sensor.idle, sizes: [full] }
   - tile: step
     name: Cooking
     entity: sensor.kochen_tessera
     options: { timer: script.kochen_timer_starten }
     sizes: [5x4, full, 3x2]
 
+commands:
+  "call_service:chefkoch.browse": {"page": 1, "pages": 12, "total": 93, "letters": "ABCDEFGHIKLMNOPQRSTVWZ", "items": [{"id": "100", "title": ["Apfelpfannkuchen"], "letter": "A", "image": "200", "minutes": 25, "rating": 4.6, "own": true}, {"id": "101", "title": ["Blumenkohlauflauf mit Käsekruste"], "letter": "B", "image": "201", "minutes": 50, "rating": 4.4, "own": true}, {"id": "102", "title": ["Bunte Gemüsesuppe"], "letter": "B", "image": "202", "minutes": 40, "rating": 4.2, "own": true}, {"id": "103", "title": ["Chili mit Bohnen und Mais"], "letter": "C", "image": "203", "minutes": 45, "rating": 4.7, "own": true}, {"id": "104", "title": ["Couscoussalat mit Minze"], "letter": "C", "image": "204", "minutes": 20, "rating": 4.3, "own": true}, {"id": "105", "title": ["Dinkelbrot aus dem Topf"], "letter": "D", "image": "205", "minutes": 90, "rating": 4.8, "own": true}, {"id": "106", "title": ["Eierkuchen vom Blech"], "letter": "E", "image": "206", "minutes": 35, "rating": 4.1, "own": true}, {"id": "107", "title": ["Erbsenrisotto mit Zitrone"], "letter": "E", "image": "207", "minutes": 40, "rating": 4.5, "own": true}]}
+  "call_service:chefkoch.load_recipe": { id: "101" }
+
+pictures:
+  "https://img.chefkoch-cdn.de/rezepte/100/bilder/200/crop-360x240/x.jpg": preview/1.jpg
+  "https://img.chefkoch-cdn.de/rezepte/101/bilder/201/crop-360x240/x.jpg": preview/2.jpg
+  "https://img.chefkoch-cdn.de/rezepte/102/bilder/202/crop-360x240/x.jpg": preview/3.jpg
+  "https://img.chefkoch-cdn.de/rezepte/103/bilder/203/crop-360x240/x.jpg": preview/4.jpg
+  "https://img.chefkoch-cdn.de/rezepte/104/bilder/204/crop-360x240/x.jpg": preview/5.jpg
+  "https://img.chefkoch-cdn.de/rezepte/105/bilder/205/crop-360x240/x.jpg": preview/6.jpg
+  "https://img.chefkoch-cdn.de/rezepte/106/bilder/206/crop-360x240/x.jpg": preview/7.jpg
+  "https://img.chefkoch-cdn.de/rezepte/107/bilder/207/crop-360x240/x.jpg": preview/8.jpg
+
 states:
+  sensor.idle: {"state": "Bereit", "attributes": {"friendly_name": "Kochschritt", "rezept": "", "rezept_id": "", "rezept_stuecke": [], "text_stuecke": [], "schritt": 0, "schritte_gesamt": 0, "timer_minuten": 0, "letzter_schritt": false}}
   sensor.kochen_tessera:
     state: "Schritt 3"
     attributes:
