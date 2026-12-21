@@ -49,7 +49,8 @@ class Kitchen : public tessera::Tile {
   };
   struct Card {
     lv_obj_t *box = nullptr, *picture = nullptr, *title = nullptr, *meta = nullptr;
-    int x = 0, y = 0, w = 0, h = 0;
+    lv_obj_t *heart = nullptr, *heart_icon = nullptr;   // on a search: whether it is in the Kochbuch
+    int x = 0, y = 0, w = 0, h = 0, heart_x = 0, heart_w = 0;   // heart_w 0: no heart to tap
   };
   struct Recipe {
     char id[24] = "", title[100] = "", image[16] = "", letter = 0;
@@ -84,6 +85,7 @@ class Kitchen : public tessera::Tile {
   void ask_lines(int page);
   void act(const Key &key);
   void open_recipe(const Recipe &recipe);
+  void save_recipe(const Recipe &recipe);
   void say(const std::string &words);
   void press(const tessera::Text &button);
   bool run(const tessera::Text &script);
@@ -120,7 +122,8 @@ class Kitchen : public tessera::Tile {
   Line lines_[LINES];
   int lines_used_ = 0, list_page_ = 1, list_pages_ = 1, servings_ = 0;
   char lines_of_[24] = "";           // the recipe they belong to
-  uint32_t asked_lines_ = 0, asked_load_ = 0, asked_shop_ = 0, asked_at_ = 0;
+  uint32_t asked_lines_ = 0, asked_load_ = 0, asked_shop_ = 0, asked_save_ = 0, asked_at_ = 0;
+  char saving_[24] = "";             // the recipe on its way into the Kochbuch
   uint32_t picks_[MOST_PICKS / 32]{};
 
   // The recipe on the stove.

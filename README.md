@@ -11,7 +11,7 @@ The kitchen page of a [Tessera](https://github.com/MaxGramser/homeassistant_esps
 - **Cookbook**: your saved recipes with pictures, eight on a page, A to Z. A tap on a letter goes there, a tap on a
   recipe loads it.
 - **Search**: a keyboard with the first hits above it while you type, from your cookbook and from Chefkoch. **Show all**
-  gives every hit, page by page.
+  gives every hit, page by page. A tap on the heart of a recipe saves it in your cookbook on Chefkoch.
 - **Ingredients**: tap what you need and put it on the shopping list, or put everything on it at once.
 - **Steps**: the current step in the largest font that fits, with **Back**, **Next** (**Done** on the last step) and a
   timer key when the step names a time. A tap on the words goes on (right half) or back (left half).
@@ -21,8 +21,7 @@ The page follows the cooking: a recipe or a step chosen elsewhere in Home Assist
 
 ## Set up
 
-1. Install [ha-chefkoch](https://github.com/skornehl/ha-chefkoch) in Home Assistant, newer than 0.1.3 (with the action
-   `chefkoch.browse`).
+1. Install [ha-chefkoch](https://github.com/skornehl/ha-chefkoch) in Home Assistant, 0.3.0 or later.
 2. In Tessera, open Plugins, **Add with a link**, and paste `https://github.com/skornehl/tessera-chefkoch`. Add it to
    your kitchen screen; the screen builds once.
 3. In Layout, place the **Kitchen** tile from the library's Plugins group on a page of its own. It needs a screen of
@@ -48,7 +47,7 @@ a list, `"\n"` for a new line). New set-ups do not need it.
 
 - Actions it calls: `button.press` (back, next, done) and `script.turn_on` (timer). The screen must be allowed to
   perform actions in Home Assistant.
-- It asks Home Assistant for the recipes (`chefkoch.browse`), loads one (`chefkoch.load_recipe`), and gets and buys the
+- It asks Home Assistant for the recipes (`chefkoch.browse`), loads one (`chefkoch.load_recipe`), saves one (`chefkoch.save_recipe`), and gets and buys the
   ingredients (`chefkoch.ingredients`, `chefkoch.add_ingredients_to_list`).
 
 ## Privacy
